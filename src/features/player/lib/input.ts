@@ -10,7 +10,8 @@ const commands: Record<string, Command> = {
   arrowleft: { type: "move", direction: "west" },
   a: { type: "move", direction: "west" },
   " ": { type: "wait" },
-  ".": { type: "wait" }
+  ".": { type: "wait" },
+  f: { type: "screen" }
 };
 
 const modes: Record<string, Stance> = { "1": "crouch", "2": "walk", "3": "dash" };

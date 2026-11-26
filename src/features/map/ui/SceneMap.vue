@@ -2,7 +2,8 @@
 import { computed } from "vue";
 import { ChevronUp, Cpu, Flag, Radio, ScanLine } from "lucide-vue-next";
 import { cellKey, sameCell, type Cell, type Direction } from "@/shared/grid";
-import type { GuardMode, Level } from "@/shared/world";
+import type { GuardMode, Level, ScreenState } from "@/shared/world";
+import { screenSegment } from "../lib/screenGeometry";
 
 const props = defineProps<{
   level: Level;
@@ -10,6 +11,7 @@ const props = defineProps<{
   guards: readonly { id: string; cell: Cell; facing: Direction; mode: GuardMode; target: Cell | null }[];
   visibility: Set<string>;
   secured: boolean;
+  screens: readonly ScreenState[];
 }>();
 
 const facingAngle: Record<Direction, number> = { north: 0, east: 90, south: 180, west: 270 };
@@ -23,6 +25,22 @@ const cells = computed(() => props.level.tiles.map((tile, i) => {
     player: sameCell(props.player.cell, cell),
     objective: !props.secured && sameCell(props.level.objective, cell),
     exit: sameCell(props.level.exit, cell)
+  };
+}));
+
+// 屏条按视野快照中的角度绘制，使画出的有效视野能解释读数产生于哪个阶段
+const screenBars = computed(() => props.level.screens.map((spec) => {
+  const angle = props.screens.find((state) => state.id === spec.id)?.angle ?? 0;
+  const seg = screenSegment(spec, angle);
+  return {
+    id: spec.id,
+    label: `${spec.label} ${Math.round(angle)}°`,
+    open: Math.abs(angle) > 1,
+    style: {
+      left: `${(seg.x1 / props.level.columns) * 100}%`,
+      top: `${(seg.y1 / props.level.rows) * 100}%`,
+      "--screen-angle": `${Math.atan2(seg.dy, seg.dx) * 180 / Math.PI}deg`
+    }
   };
 }));
 </script>
@@ -50,6 +68,10 @@ const cells = computed(() => props.level.tiles.map((tile, i) => {
         <div v-if="cell.player" class="unit player" :style="{ '--facing': `${facingAngle[player.facing]}deg` }" data-player>
           <ChevronUp class="indicator" aria-hidden="true" /><span />
         </div>
+      </div>
+      <div class="screen-layer" aria-hidden="true">
+        <div v-for="bar in screenBars" :key="bar.id" class="screen-bar" :class="{ open: bar.open }" :style="bar.style"
+          :data-screen="bar.id" :data-angle-label="bar.label" />
       </div>
     </div>
   </div>

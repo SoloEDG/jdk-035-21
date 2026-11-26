@@ -1,5 +1,5 @@
 import { cellKey, type Cell, type Direction } from "@/shared/grid";
-import type { Footstep, GuardPerception, Level } from "@/shared/world";
+import type { Footstep, GuardPerception, Level, ScreenState, SightStageKey, Stance } from "@/shared/world";
 import { canSee } from "../lib/vision";
 import { soundField } from "../lib/sound";
 
@@ -9,12 +9,30 @@ interface Sensor {
   readonly facing: Direction;
 }
 
-export function measure(level: Level, sensors: readonly Sensor[], trace: readonly Cell[],
-  footsteps: readonly Footstep[], previous: readonly GuardPerception[], sightGain: number): GuardPerception[] {
+/** 回合内的一个视野评估阶段：该阶段生效的屏角度与要检验的玩家位置 */
+export interface SightStage {
+  readonly key: SightStageKey;
+  readonly screens: readonly ScreenState[];
+  readonly cells: readonly Cell[];
+}
+
+export function measure(level: Level, sensors: readonly Sensor[], stages: readonly SightStage[],
+  footsteps: readonly Footstep[], previous: readonly GuardPerception[], sightGain: number,
+  stance: Stance): GuardPerception[] {
   const sounds = footsteps.map((step) => ({ step, field: soundField(level, step) }));
   return sensors.map((sensor) => {
     let visible: Cell | undefined;
-    for (const cell of trace) if (canSee(level, sensor.cell, sensor.facing, cell)) visible = cell;
+    let stage: SightStageKey | null = null;
+    for (const phase of stages) {
+      for (const cell of phase.cells) {
+        if (canSee(level, phase.screens, sensor.cell, sensor.facing, cell, stance)) {
+          visible = cell;
+          stage = phase.key;
+          break;
+        }
+      }
+      if (visible) break;
+    }
 
     let heard = 0;
     let soundCell: Cell | undefined;
@@ -29,7 +47,7 @@ export function measure(level: Level, sensors: readonly Sensor[], trace: readonl
     const next = visible || heard > 0 ? points + (visible ? sightGain : 0) + heard * 8 : points - 21;
     const clue = visible ? { cell: visible, source: "sight" } as const
       : soundCell ? { cell: soundCell, source: "sound" } as const : null;
-    return { id: sensor.id, points: Math.max(0, Math.min(100, next)), sawPlayer: !!visible, heard, clue };
+    return { id: sensor.id, points: Math.max(0, Math.min(100, next)), sawPlayer: !!visible, heard, clue, stage };
   });
 }
 
@@ -37,11 +55,14 @@ export function strongestExposure(readings: readonly GuardPerception[]) {
   return Math.max(0, ...readings.map((reading) => reading.points));
 }
 
-export function visibleCells(level: Level, sensors: readonly Sensor[]) {
+export function visibleCells(level: Level, sensors: readonly Sensor[], screens: readonly ScreenState[],
+  stance: Stance) {
   const visible = new Set<string>();
   level.tiles.forEach((_, index) => {
     const cell = { x: index % level.columns, y: Math.floor(index / level.columns) };
-    if (sensors.some((sensor) => canSee(level, sensor.cell, sensor.facing, cell))) visible.add(cellKey(cell));
+    if (sensors.some((sensor) => canSee(level, screens, sensor.cell, sensor.facing, cell, stance))) {
+      visible.add(cellKey(cell));
+    }
   });
   return visible;
 }

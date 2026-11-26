@@ -19,7 +19,8 @@ export function createActor(start: Cell): Actor {
   return { cell: start, facing: "east", stance: "crouch" };
 }
 
-export function resolveCommand(level: Level, actor: Actor, command: Command, occupied: readonly Cell[]): Movement | null {
+export function resolveCommand(level: Level, actor: Actor, command: Extract<Command, { type: "move" | "wait" }>,
+  occupied: readonly Cell[]): Movement | null {
   if (command.type === "wait") return { actor, crossed: [], footsteps: [] };
   const stance = stances[actor.stance];
   const crossed: Cell[] = [];

@@ -42,5 +42,11 @@ export const archive: Level = {
   routes: [
     { id: "A", label: "回廊岗", facing: "east", points: [{ x: 7, y: 6 }, { x: 8, y: 6 }, { x: 8, y: 8 }, { x: 5, y: 8 }, { x: 5, y: 6 }] },
     { id: "B", label: "档案岗", facing: "east", points: [{ x: 9, y: 2 }, { x: 13, y: 2 }, { x: 13, y: 3 }, { x: 9, y: 3 }] }
+  ],
+  screens: [
+    { id: "W1", label: "西侧门屏", edge: { cell: { x: 6, y: 3 }, side: "east" }, hinge: "start" },
+    { id: "E1", label: "东口上屏", edge: { cell: { x: 13, y: 6 }, side: "east" }, hinge: "start" },
+    { id: "E2", label: "东口下屏", edge: { cell: { x: 13, y: 7 }, side: "east" }, hinge: "end" },
+    { id: "S1", label: "南廊门屏", edge: { cell: { x: 8, y: 9 }, side: "south" }, hinge: "start" }
   ]
 };

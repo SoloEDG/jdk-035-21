@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Footprints, Timer, Zap } from "lucide-vue-next";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Footprints, PanelRight, Timer, Zap } from "lucide-vue-next";
 import type { Command, Stance } from "@/shared/world";
 import type { Actor } from "../model/actor";
 import { stances } from "../model/stances";
 
-defineProps<{ actor: Actor; finished: boolean }>();
+defineProps<{ actor: Actor; finished: boolean; nearScreen: boolean }>();
 const emit = defineEmits<{ command: [Command]; stance: [Stance] }>();
 const options = [
   { id: "crouch", icon: Footprints, key: "1" },
@@ -36,6 +36,10 @@ const moves = [
       </button>
       <button type="button" class="wait-button" @click="emit('command', { type: 'wait' })" title="等待一回合 (.)">
         <Timer :size="16" />等待
+      </button>
+      <button type="button" class="screen-button" :disabled="!nearScreen" title="开合相邻的屏，占一个行动 (F)"
+        aria-label="开合相邻的屏" @click="emit('command', { type: 'screen' })">
+        <PanelRight :size="16" />屏
       </button>
     </fieldset>
   </div>

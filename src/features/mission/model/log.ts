@@ -1,4 +1,4 @@
-import type { GuardPerception, RunEvent } from "@/shared/world";
+import type { GuardPerception, RunEvent, SightStageKey } from "@/shared/world";
 import type { Objective } from "./objective";
 
 interface Report {
@@ -11,6 +11,11 @@ interface Report {
 
 export const initialEvent: RunEvent = { turn: 0, tone: "neutral", text: "已进入静默档案馆" };
 
+const stagePhrases: Partial<Record<SightStageKey, string>> = {
+  start: "（屏尚未转动时）",
+  mid: "（屏转到一半时）"
+};
+
 export function describeTurn({ turn, before, after, observations, identified }: Report): RunEvent[] {
   const entries: RunEvent[] = [];
   if (before.securedAt === null && after.securedAt !== null) entries.push({ turn, tone: "objective", text: "已取得档案核心" });
@@ -18,7 +23,8 @@ export function describeTurn({ turn, before, after, observations, identified }: 
   if (after.phase === "escaped") entries.push({ turn, tone: "objective", text: "档案核心已撤离" });
   for (const observation of observations) {
     if (!identified.includes(observation.id)) continue;
-    const detail = observation.sawPlayer ? "观察到移动" : "听见脚步";
+    const stage = observation.sawPlayer ? stagePhrases[observation.stage ?? "end"] ?? "" : "";
+    const detail = observation.sawPlayer ? `观察到移动${stage}` : "听见脚步";
     entries.push({ turn, tone: "alert", text: `守卫 ${observation.id} ${detail}，转入调查` });
   }
   return entries;

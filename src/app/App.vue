@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, shallowRef } from "vue";
 import { Aperture, RotateCcw } from "lucide-vue-next";
-import { archive, MapLegend, SceneMap } from "@/features/map";
+import { archive, foldSignFor, MapLegend, SceneMap } from "@/features/map";
 import { keyboardIntent, PlayerControls } from "@/features/player";
 import { PatrolPanel } from "@/features/patrol";
 import { AlertPanel, visibleCells } from "@/features/alert";
@@ -14,7 +14,11 @@ const finished = computed(() => session.value.objective.phase === "escaped" || s
 const mapGuards = computed(() => session.value.guards.map((guard) => ({
   id: guard.route.id, cell: guard.cell, facing: guard.facing, mode: guard.mode, target: guard.target
 })));
-const visibility = computed(() => visibleCells(archive, mapGuards.value));
+// 有效视野按产生读数那一阶段的屏角度绘制，并随当前姿态（蹲/站）实时变化
+const visibility = computed(() =>
+  visibleCells(archive, mapGuards.value, session.value.vision.screens, session.value.actor.stance));
+const nearScreen = computed(() =>
+  archive.screens.some((spec) => foldSignFor(spec, session.value.actor.cell) !== 0));
 
 function send(command: Command) {
   session.value = applyCommand(session.value, command);
@@ -52,9 +56,10 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
     <div class="workspace-columns">
       <section class="board" aria-label="行动区">
         <SceneMap :level="archive" :player="session.actor" :guards="mapGuards" :visibility="visibility"
-          :secured="session.objective.securedAt !== null" />
+          :screens="session.vision.screens" :secured="session.objective.securedAt !== null" />
         <MapLegend />
-        <PlayerControls :actor="session.actor" :finished="finished" @command="send" @stance="setStance" />
+        <PlayerControls :actor="session.actor" :finished="finished" :near-screen="nearScreen"
+          @command="send" @stance="setStance" />
         <p v-if="finished" class="outcome" :class="session.objective.phase" role="status">{{ phaseLabels[session.objective.phase] }}</p>
       </section>
       <aside class="telemetry" aria-label="任务情报">
